@@ -6,7 +6,7 @@ A sophisticated multi-agent knowledge management and research assistant system b
 
 ✅ **Multi-Agent Architecture** - 6 specialized agents working in harmony
 ✅ **MCP Server Integration** - 4 Model Context Protocol servers for enhanced capabilities
-✅ **Latest Claude Models** - Powered by Claude Sonnet 4.5 and Opus 4
+✅ **Latest Claude Models** - Powered by Claude Sonnet 4.6 and Opus 4.6
 ✅ **Advanced Workflows** - Sequential, parallel, conditional, and chain execution
 ✅ **Agent Handoffs** - Seamless context passing between specialized agents
 ✅ **Streamlit Frontend** - Beautiful, interactive chat interface
