@@ -2,14 +2,15 @@
 Web Research Agent
 Specializes in web search, source validation, and information extraction
 """
+
 import os
 import sys
-from typing import Dict, List, Any, Optional
-from anthropic import Anthropic
 from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
+from agents.client_factory import build_client, safe_create
 from prompts import WEB_RESEARCHER_PROMPT
 
 
@@ -20,7 +21,7 @@ class WebResearcherAgent:
 
     def __init__(self, api_key: Optional[str] = None, model: str = "claude-sonnet-4-5-20250929"):
         self.api_key = api_key or os.getenv("ANTHROPIC_API_KEY")
-        self.client = Anthropic(api_key=self.api_key)
+        self.client = build_client(api_key=self.api_key)
         self.model = model
 
         # Load system prompt from file
@@ -64,20 +65,29 @@ Provide your research results in JSON format:
 }}
 """
 
-        response = self.client.messages.create(
+        outcome = safe_create(
+            self.client,
             model=self.model,
             max_tokens=3000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": research_prompt}]
+            messages=[{"role": "user", "content": research_prompt}],
         )
+
+        if outcome["status"] == "error":
+            return {
+                "agent": "web_researcher",
+                "query": query,
+                "error": outcome["error"],
+                "status": "error",
+            }
 
         # In a real implementation, this would use MCP web search tools
         # For now, we return the structured response
         return {
             "agent": "web_researcher",
             "query": query,
-            "result": response.content[0].text,
-            "status": "completed"
+            "result": outcome["text"],
+            "status": "completed",
         }
 
     def validate_source(self, url: str) -> Dict[str, Any]:
@@ -115,13 +125,10 @@ Provide validation results in JSON format:
             model=self.model,
             max_tokens=1000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": validation_prompt}]
+            messages=[{"role": "user", "content": validation_prompt}],
         )
 
-        return {
-            "agent": "web_researcher",
-            "validation": response.content[0].text
-        }
+        return {"agent": "web_researcher", "validation": response.content[0].text}
 
     def extract_information(self, content: str, extraction_goals: List[str]) -> Dict[str, Any]:
         """
@@ -144,13 +151,10 @@ Provide extracted information in JSON format with each goal as a key.
             model=self.model,
             max_tokens=2000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": extraction_prompt}]
+            messages=[{"role": "user", "content": extraction_prompt}],
         )
 
-        return {
-            "agent": "web_researcher",
-            "extracted_info": response.content[0].text
-        }
+        return {"agent": "web_researcher", "extracted_info": response.content[0].text}
 
 
 # Example usage

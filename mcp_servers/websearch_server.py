@@ -2,12 +2,14 @@
 Web Search MCP Server
 Provides web search and content extraction capabilities
 """
+
 import json
 from typing import Any, Dict, List
+
 import requests
 from bs4 import BeautifulSoup
 from mcp.server import Server
-from mcp.types import Tool, TextContent
+from mcp.types import TextContent, Tool
 
 
 class WebSearchMCPServer:
@@ -29,18 +31,15 @@ class WebSearchMCPServer:
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "query": {
-                                "type": "string",
-                                "description": "Search query"
-                            },
+                            "query": {"type": "string", "description": "Search query"},
                             "num_results": {
                                 "type": "integer",
                                 "description": "Number of results to return",
-                                "default": 5
-                            }
+                                "default": 5,
+                            },
                         },
-                        "required": ["query"]
-                    }
+                        "required": ["query"],
+                    },
                 ),
                 Tool(
                     name="extract_content",
@@ -48,13 +47,10 @@ class WebSearchMCPServer:
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "url": {
-                                "type": "string",
-                                "description": "URL of the web page"
-                            }
+                            "url": {"type": "string", "description": "URL of the web page"}
                         },
-                        "required": ["url"]
-                    }
+                        "required": ["url"],
+                    },
                 ),
                 Tool(
                     name="extract_links",
@@ -62,23 +58,17 @@ class WebSearchMCPServer:
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "url": {
-                                "type": "string",
-                                "description": "URL of the web page"
-                            }
+                            "url": {"type": "string", "description": "URL of the web page"}
                         },
-                        "required": ["url"]
-                    }
-                )
+                        "required": ["url"],
+                    },
+                ),
             ]
 
         @self.server.call_tool()
         async def call_tool(name: str, arguments: Dict[str, Any]) -> List[TextContent]:
             if name == "search_web":
-                return await self._search_web(
-                    arguments["query"],
-                    arguments.get("num_results", 5)
-                )
+                return await self._search_web(arguments["query"], arguments.get("num_results", 5))
             elif name == "extract_content":
                 return await self._extract_content(arguments["url"])
             elif name == "extract_links":
@@ -94,24 +84,24 @@ class WebSearchMCPServer:
         try:
             # Simple DuckDuckGo HTML search
             url = f"https://html.duckduckgo.com/html/?q={query}"
-            headers = {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-            }
+            headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 
             response = requests.get(url, headers=headers, timeout=10)
-            soup = BeautifulSoup(response.content, 'html.parser')
+            soup = BeautifulSoup(response.content, "html.parser")
 
             results = []
-            for result in soup.find_all('div', class_='result')[:num_results]:
-                title_elem = result.find('a', class_='result__a')
-                snippet_elem = result.find('a', class_='result__snippet')
+            for result in soup.find_all("div", class_="result")[:num_results]:
+                title_elem = result.find("a", class_="result__a")
+                snippet_elem = result.find("a", class_="result__snippet")
 
                 if title_elem:
-                    results.append({
-                        'title': title_elem.get_text(strip=True),
-                        'url': title_elem.get('href', ''),
-                        'snippet': snippet_elem.get_text(strip=True) if snippet_elem else ''
-                    })
+                    results.append(
+                        {
+                            "title": title_elem.get_text(strip=True),
+                            "url": title_elem.get("href", ""),
+                            "snippet": snippet_elem.get_text(strip=True) if snippet_elem else "",
+                        }
+                    )
 
             return [TextContent(type="text", text=json.dumps(results, indent=2))]
         except Exception as e:
@@ -120,11 +110,9 @@ class WebSearchMCPServer:
     async def _extract_content(self, url: str) -> List[TextContent]:
         """Extract text content from a web page"""
         try:
-            headers = {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-            }
+            headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
             response = requests.get(url, headers=headers, timeout=10)
-            soup = BeautifulSoup(response.content, 'html.parser')
+            soup = BeautifulSoup(response.content, "html.parser")
 
             # Remove script and style elements
             for script in soup(["script", "style"]):
@@ -136,7 +124,7 @@ class WebSearchMCPServer:
             # Clean up whitespace
             lines = (line.strip() for line in text.splitlines())
             chunks = (phrase.strip() for line in lines for phrase in line.split("  "))
-            text = '\n'.join(chunk for chunk in chunks if chunk)
+            text = "\n".join(chunk for chunk in chunks if chunk)
 
             return [TextContent(type="text", text=text[:10000])]  # Limit to 10k chars
         except Exception as e:
@@ -145,18 +133,16 @@ class WebSearchMCPServer:
     async def _extract_links(self, url: str) -> List[TextContent]:
         """Extract all links from a web page"""
         try:
-            headers = {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-            }
+            headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
             response = requests.get(url, headers=headers, timeout=10)
-            soup = BeautifulSoup(response.content, 'html.parser')
+            soup = BeautifulSoup(response.content, "html.parser")
 
             links = []
-            for link in soup.find_all('a', href=True):
-                href = link['href']
+            for link in soup.find_all("a", href=True):
+                href = link["href"]
                 text = link.get_text(strip=True)
-                if href.startswith('http'):
-                    links.append({'url': href, 'text': text})
+                if href.startswith("http"):
+                    links.append({"url": href, "text": text})
 
             return [TextContent(type="text", text=json.dumps(links, indent=2))]
         except Exception as e:
@@ -165,14 +151,13 @@ class WebSearchMCPServer:
     def run(self):
         """Run the MCP server"""
         import asyncio
+
         from mcp.server.stdio import stdio_server
 
         async def main():
             async with stdio_server() as (read_stream, write_stream):
                 await self.server.run(
-                    read_stream,
-                    write_stream,
-                    self.server.create_initialization_options()
+                    read_stream, write_stream, self.server.create_initialization_options()
                 )
 
         asyncio.run(main())

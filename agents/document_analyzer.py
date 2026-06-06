@@ -2,11 +2,13 @@
 Document Analyzer Agent
 Specializes in document analysis, insight extraction, and data processing
 """
+
 import os
 import sys
-from typing import Dict, List, Any, Optional
-from anthropic import Anthropic
 from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from anthropic import Anthropic
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -26,7 +28,9 @@ class DocumentAnalyzerAgent:
         # Load system prompt from file
         self.system_prompt = DOCUMENT_ANALYZER_PROMPT
 
-    def analyze_document(self, content: str, analysis_type: str = "general", context: Dict[str, Any] = None) -> Dict[str, Any]:
+    def analyze_document(
+        self, content: str, analysis_type: str = "general", context: Dict[str, Any] = None
+    ) -> Dict[str, Any]:
         """
         Analyze a document and extract insights
         """
@@ -67,24 +71,26 @@ Provide analysis in JSON format:
             model=self.model,
             max_tokens=3000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": analysis_prompt}]
+            messages=[{"role": "user", "content": analysis_prompt}],
         )
 
         return {
             "agent": "document_analyzer",
             "analysis_type": analysis_type,
             "result": response.content[0].text,
-            "status": "completed"
+            "status": "completed",
         }
 
     def compare_documents(self, documents: List[Dict[str, str]]) -> Dict[str, Any]:
         """
         Compare multiple documents
         """
-        docs_text = "\n\n---\n\n".join([
-            f"Document {i+1} ({doc.get('title', 'Untitled')}):\n{doc.get('content', '')[:3000]}"
-            for i, doc in enumerate(documents)
-        ])
+        docs_text = "\n\n---\n\n".join(
+            [
+                f"Document {i+1} ({doc.get('title', 'Untitled')}):\n{doc.get('content', '')[:3000]}"
+                for i, doc in enumerate(documents)
+            ]
+        )
 
         comparison_prompt = f"""Compare these documents:
 
@@ -107,13 +113,10 @@ Provide comparison in JSON format:
             model=self.model,
             max_tokens=2500,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": comparison_prompt}]
+            messages=[{"role": "user", "content": comparison_prompt}],
         )
 
-        return {
-            "agent": "document_analyzer",
-            "comparison_result": response.content[0].text
-        }
+        return {"agent": "document_analyzer", "comparison_result": response.content[0].text}
 
     def extract_structured_data(self, content: str, schema: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -136,13 +139,10 @@ Return data matching the schema structure exactly.
             model=self.model,
             max_tokens=2000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": extraction_prompt}]
+            messages=[{"role": "user", "content": extraction_prompt}],
         )
 
-        return {
-            "agent": "document_analyzer",
-            "structured_data": response.content[0].text
-        }
+        return {"agent": "document_analyzer", "structured_data": response.content[0].text}
 
     def identify_relationships(self, content: str) -> Dict[str, Any]:
         """
@@ -172,20 +172,14 @@ Provide relationships in JSON format:
             model=self.model,
             max_tokens=2000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": relationship_prompt}]
+            messages=[{"role": "user", "content": relationship_prompt}],
         )
 
-        return {
-            "agent": "document_analyzer",
-            "relationships": response.content[0].text
-        }
+        return {"agent": "document_analyzer", "relationships": response.content[0].text}
 
 
 # Example usage
 if __name__ == "__main__":
     agent = DocumentAnalyzerAgent()
-    result = agent.analyze_document(
-        "Sample document content here...",
-        analysis_type="general"
-    )
+    result = agent.analyze_document("Sample document content here...", analysis_type="general")
     print(result)

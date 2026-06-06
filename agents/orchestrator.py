@@ -2,14 +2,16 @@
 Document Orchestrator Agent
 Main coordinator for the Research Hub multi-agent system
 """
-import os
+
 import json
+import os
 import sys
-from typing import Dict, List, Any, Optional
-from anthropic import Anthropic
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from anthropic import Anthropic
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -18,6 +20,7 @@ from prompts import ORCHESTRATOR_PROMPT
 
 class AgentType(Enum):
     """Types of sub-agents"""
+
     WEB_RESEARCHER = "web_researcher"
     DOCUMENT_ANALYZER = "document_analyzer"
     SUMMARY_GENERATOR = "summary_generator"
@@ -28,6 +31,7 @@ class AgentType(Enum):
 @dataclass
 class AgentHandoff:
     """Represents a handoff to a sub-agent"""
+
     agent_type: AgentType
     task: str
     context: Dict[str, Any]
@@ -37,6 +41,7 @@ class AgentHandoff:
 @dataclass
 class AgentResponse:
     """Response from a sub-agent"""
+
     agent_type: AgentType
     success: bool
     result: Any
@@ -63,10 +68,7 @@ class DocumentOrchestrator:
         """
         Process a user message and coordinate agents
         """
-        self.conversation_history.append({
-            "role": "user",
-            "content": user_message
-        })
+        self.conversation_history.append({"role": "user", "content": user_message})
 
         # Analyze the request and determine required agents
         analysis = self._analyze_request(user_message)
@@ -77,10 +79,7 @@ class DocumentOrchestrator:
         # Synthesize final response
         response = self._synthesize_response(results)
 
-        self.conversation_history.append({
-            "role": "assistant",
-            "content": response
-        })
+        self.conversation_history.append({"role": "assistant", "content": response})
 
         return response
 
@@ -112,7 +111,7 @@ Respond in JSON format:
             model=self.model,
             max_tokens=1000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": analysis_prompt}]
+            messages=[{"role": "user", "content": analysis_prompt}],
         )
 
         try:
@@ -123,12 +122,8 @@ Respond in JSON format:
             return {
                 "task_type": "general",
                 "required_agents": ["qa_agent"],
-                "workflow": [{
-                    "agent": "qa_agent",
-                    "task": message,
-                    "context": {}
-                }],
-                "expected_outcome": "Answer user question"
+                "workflow": [{"agent": "qa_agent", "task": message, "context": {}}],
+                "expected_outcome": "Answer user question",
             }
 
     def _execute_workflow(self, analysis: Dict[str, Any]) -> List[AgentResponse]:
@@ -144,11 +139,7 @@ Respond in JSON format:
             context = {**step.get("context", {}), **workflow_context}
 
             # Handoff to sub-agent
-            handoff = AgentHandoff(
-                agent_type=AgentType(agent_type),
-                task=task,
-                context=context
-            )
+            handoff = AgentHandoff(agent_type=AgentType(agent_type), task=task, context=context)
 
             # Execute agent task
             result = self._handoff_to_agent(handoff)
@@ -166,29 +157,19 @@ Respond in JSON format:
         """
         # This is a placeholder - actual implementation would import and call sub-agents
         # For now, we'll simulate the handoff
-
-        agent_module = f"agents.{handoff.agent_type.value}"
-
         try:
             # Simulate agent execution
             result = {
                 "agent": handoff.agent_type.value,
                 "task_completed": handoff.task,
                 "context": handoff.context,
-                "status": "simulated"
+                "status": "simulated",
             }
 
-            return AgentResponse(
-                agent_type=handoff.agent_type,
-                success=True,
-                result=result
-            )
+            return AgentResponse(agent_type=handoff.agent_type, success=True, result=result)
         except Exception as e:
             return AgentResponse(
-                agent_type=handoff.agent_type,
-                success=False,
-                result=None,
-                error=str(e)
+                agent_type=handoff.agent_type, success=False, result=None, error=str(e)
             )
 
     def _synthesize_response(self, results: List[AgentResponse]) -> str:
@@ -216,7 +197,7 @@ Create a natural, informative response that:
             model=self.model,
             max_tokens=2000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": synthesis_prompt}]
+            messages=[{"role": "user", "content": synthesis_prompt}],
         )
 
         return response.content[0].text

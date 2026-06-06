@@ -2,31 +2,34 @@
 Agent Coordination System
 Handles agent-to-agent communication and handoffs
 """
+
 import asyncio
-from typing import Dict, List, Any, Optional, Callable
+import json
 from dataclasses import dataclass
 from enum import Enum
-import json
+from typing import Any, Callable, Dict, List, Optional
 
-from .orchestrator import AgentType, AgentHandoff, AgentResponse
-from .web_researcher import WebResearcherAgent
-from .document_analyzer import DocumentAnalyzerAgent
-from .summary_generator import SummaryGeneratorAgent
-from .qa_agent import QAAgent
 from .citation_manager import CitationManagerAgent
+from .document_analyzer import DocumentAnalyzerAgent
+from .orchestrator import AgentHandoff, AgentResponse, AgentType
+from .qa_agent import QAAgent
+from .summary_generator import SummaryGeneratorAgent
+from .web_researcher import WebResearcherAgent
 
 
 class HandoffStrategy(Enum):
     """Strategies for agent handoffs"""
+
     SEQUENTIAL = "sequential"  # One after another
-    PARALLEL = "parallel"      # Multiple agents simultaneously
+    PARALLEL = "parallel"  # Multiple agents simultaneously
     CONDITIONAL = "conditional"  # Based on previous results
-    CHAIN = "chain"            # Results flow through agents
+    CHAIN = "chain"  # Results flow through agents
 
 
 @dataclass
 class HandoffPlan:
     """Plan for executing agent handoffs"""
+
     strategy: HandoffStrategy
     agents: List[AgentHandoff]
     merge_results: bool = True
@@ -50,7 +53,7 @@ class AgentCoordinator:
             AgentType.DOCUMENT_ANALYZER: DocumentAnalyzerAgent(api_key=self.api_key),
             AgentType.SUMMARY_GENERATOR: SummaryGeneratorAgent(api_key=self.api_key),
             AgentType.QA_AGENT: QAAgent(api_key=self.api_key),
-            AgentType.CITATION_MANAGER: CitationManagerAgent(api_key=self.api_key)
+            AgentType.CITATION_MANAGER: CitationManagerAgent(api_key=self.api_key),
         }
 
     async def execute_handoff(self, handoff: AgentHandoff) -> AgentResponse:
@@ -64,7 +67,7 @@ class AgentCoordinator:
                 agent_type=handoff.agent_type,
                 success=False,
                 result=None,
-                error=f"Agent {handoff.agent_type.value} not found"
+                error=f"Agent {handoff.agent_type.value} not found",
             )
 
         try:
@@ -92,36 +95,35 @@ class AgentCoordinator:
                 result = {"error": f"Unknown agent type: {handoff.agent_type}"}
 
             # Record handoff
-            self.handoff_history.append({
-                "agent": handoff.agent_type.value,
-                "task": handoff.task,
-                "timestamp": asyncio.get_event_loop().time(),
-                "success": True
-            })
-
-            return AgentResponse(
-                agent_type=handoff.agent_type,
-                success=True,
-                result=result
+            self.handoff_history.append(
+                {
+                    "agent": handoff.agent_type.value,
+                    "task": handoff.task,
+                    "timestamp": asyncio.get_event_loop().time(),
+                    "success": True,
+                }
             )
+
+            return AgentResponse(agent_type=handoff.agent_type, success=True, result=result)
 
         except Exception as e:
-            self.handoff_history.append({
-                "agent": handoff.agent_type.value,
-                "task": handoff.task,
-                "timestamp": asyncio.get_event_loop().time(),
-                "success": False,
-                "error": str(e)
-            })
-
-            return AgentResponse(
-                agent_type=handoff.agent_type,
-                success=False,
-                result=None,
-                error=str(e)
+            self.handoff_history.append(
+                {
+                    "agent": handoff.agent_type.value,
+                    "task": handoff.task,
+                    "timestamp": asyncio.get_event_loop().time(),
+                    "success": False,
+                    "error": str(e),
+                }
             )
 
-    async def execute_sequential_handoffs(self, handoffs: List[AgentHandoff]) -> List[AgentResponse]:
+            return AgentResponse(
+                agent_type=handoff.agent_type, success=False, result=None, error=str(e)
+            )
+
+    async def execute_sequential_handoffs(
+        self, handoffs: List[AgentHandoff]
+    ) -> List[AgentResponse]:
         """
         Execute handoffs sequentially, passing context between them
         """
@@ -151,9 +153,7 @@ class AgentCoordinator:
         return list(results)
 
     async def execute_conditional_handoffs(
-        self,
-        handoffs: List[AgentHandoff],
-        condition_func: Callable[[AgentResponse], bool]
+        self, handoffs: List[AgentHandoff], condition_func: Callable[[AgentResponse], bool]
     ) -> List[AgentResponse]:
         """
         Execute handoffs conditionally based on previous results
@@ -179,7 +179,7 @@ class AgentCoordinator:
                 agent_type=AgentType.QA_AGENT,
                 success=False,
                 result=None,
-                error="No handoffs provided"
+                error="No handoffs provided",
             )
 
         current_result = None
@@ -204,35 +204,33 @@ class AgentCoordinator:
         try:
             if plan.strategy == HandoffStrategy.SEQUENTIAL:
                 results = await asyncio.wait_for(
-                    self.execute_sequential_handoffs(plan.agents),
-                    timeout=plan.timeout
+                    self.execute_sequential_handoffs(plan.agents), timeout=plan.timeout
                 )
             elif plan.strategy == HandoffStrategy.PARALLEL:
                 results = await asyncio.wait_for(
-                    self.execute_parallel_handoffs(plan.agents),
-                    timeout=plan.timeout
+                    self.execute_parallel_handoffs(plan.agents), timeout=plan.timeout
                 )
             elif plan.strategy == HandoffStrategy.CHAIN:
                 result = await asyncio.wait_for(
-                    self.execute_chain_handoffs(plan.agents),
-                    timeout=plan.timeout
+                    self.execute_chain_handoffs(plan.agents), timeout=plan.timeout
                 )
                 results = [result]
             else:
                 results = await asyncio.wait_for(
-                    self.execute_sequential_handoffs(plan.agents),
-                    timeout=plan.timeout
+                    self.execute_sequential_handoffs(plan.agents), timeout=plan.timeout
                 )
 
             return results
 
         except asyncio.TimeoutError:
-            return [AgentResponse(
-                agent_type=AgentType.QA_AGENT,
-                success=False,
-                result=None,
-                error=f"Execution timed out after {plan.timeout} seconds"
-            )]
+            return [
+                AgentResponse(
+                    agent_type=AgentType.QA_AGENT,
+                    success=False,
+                    result=None,
+                    error=f"Execution timed out after {plan.timeout} seconds",
+                )
+            ]
 
     def create_research_workflow(self, query: str) -> HandoffPlan:
         """
@@ -243,24 +241,21 @@ class AgentCoordinator:
             strategy=HandoffStrategy.SEQUENTIAL,
             agents=[
                 AgentHandoff(
-                    agent_type=AgentType.WEB_RESEARCHER,
-                    task=query,
-                    context={},
-                    priority=1
+                    agent_type=AgentType.WEB_RESEARCHER, task=query, context={}, priority=1
                 ),
                 AgentHandoff(
                     agent_type=AgentType.DOCUMENT_ANALYZER,
                     task=f"Analyze research findings for: {query}",
                     context={"analysis_type": "research"},
-                    priority=2
+                    priority=2,
                 ),
                 AgentHandoff(
                     agent_type=AgentType.SUMMARY_GENERATOR,
                     task=f"Summarize research on: {query}",
                     context={"summary_type": "research_report", "length": "detailed"},
-                    priority=3
-                )
-            ]
+                    priority=3,
+                ),
+            ],
         )
 
     def create_qa_workflow(self, question: str, context: str = None) -> HandoffPlan:
@@ -271,24 +266,25 @@ class AgentCoordinator:
         agents = []
 
         if context:
-            agents.append(AgentHandoff(
-                agent_type=AgentType.DOCUMENT_ANALYZER,
-                task=f"Extract relevant info for question: {question}",
-                context={"content": context, "analysis_type": "qa_prep"},
-                priority=1
-            ))
+            agents.append(
+                AgentHandoff(
+                    agent_type=AgentType.DOCUMENT_ANALYZER,
+                    task=f"Extract relevant info for question: {question}",
+                    context={"content": context, "analysis_type": "qa_prep"},
+                    priority=1,
+                )
+            )
 
-        agents.append(AgentHandoff(
-            agent_type=AgentType.QA_AGENT,
-            task=question,
-            context={"context": context} if context else {},
-            priority=2
-        ))
-
-        return HandoffPlan(
-            strategy=HandoffStrategy.SEQUENTIAL,
-            agents=agents
+        agents.append(
+            AgentHandoff(
+                agent_type=AgentType.QA_AGENT,
+                task=question,
+                context={"context": context} if context else {},
+                priority=2,
+            )
         )
+
+        return HandoffPlan(strategy=HandoffStrategy.SEQUENTIAL, agents=agents)
 
     def get_handoff_history(self) -> List[Dict[str, Any]]:
         """Get history of all handoffs"""
@@ -304,9 +300,7 @@ async def main():
     coordinator = AgentCoordinator()
 
     # Create a research workflow
-    plan = coordinator.create_research_workflow(
-        "Latest developments in AI agents 2025"
-    )
+    plan = coordinator.create_research_workflow("Latest developments in AI agents 2025")
 
     # Execute the plan
     results = await coordinator.execute_plan(plan)

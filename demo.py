@@ -2,26 +2,21 @@
 """
 Quick Demo of Research Hub Multi-Agent System
 """
-import os
 import asyncio
-from agents import (
-    DocumentOrchestrator,
-    AgentCoordinator,
-    AgentHandoff,
-    AgentType
-)
+import os
+
+from agents import AgentCoordinator, AgentHandoff, AgentType, DocumentOrchestrator
+
 
 def demo_orchestrator():
     """Demo 1: Using the orchestrator (auto mode)"""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("DEMO 1: Document Orchestrator (Auto Mode)")
-    print("="*60)
+    print("=" * 60)
 
     orchestrator = DocumentOrchestrator()
 
-    response = orchestrator.process_message(
-        "What are the key benefits of multi-agent AI systems?"
-    )
+    response = orchestrator.process_message("What are the key benefits of multi-agent AI systems?")
 
     print("\nQuestion: What are the key benefits of multi-agent AI systems?")
     print("\nResponse:")
@@ -30,16 +25,14 @@ def demo_orchestrator():
 
 async def demo_research_workflow():
     """Demo 2: Research workflow"""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("DEMO 2: Research Workflow")
-    print("="*60)
+    print("=" * 60)
 
     coordinator = AgentCoordinator()
 
     # Create research workflow
-    plan = coordinator.create_research_workflow(
-        "Latest developments in Claude AI"
-    )
+    plan = coordinator.create_research_workflow("Latest developments in Claude AI")
 
     print(f"\nWorkflow Strategy: {plan.strategy.value}")
     print(f"Number of agents: {len(plan.agents)}")
@@ -59,9 +52,9 @@ async def demo_research_workflow():
 
 async def demo_qa_workflow():
     """Demo 3: Q&A workflow"""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("DEMO 3: Question & Answer Workflow")
-    print("="*60)
+    print("=" * 60)
 
     coordinator = AgentCoordinator()
 
@@ -72,8 +65,7 @@ async def demo_qa_workflow():
     """
 
     plan = coordinator.create_qa_workflow(
-        question="How do agents communicate in multi-agent systems?",
-        context=context
+        question="How do agents communicate in multi-agent systems?", context=context
     )
 
     print("\nQuestion: How do agents communicate in multi-agent systems?")
@@ -89,29 +81,19 @@ async def demo_qa_workflow():
 
 async def demo_parallel_execution():
     """Demo 4: Parallel agent execution"""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("DEMO 4: Parallel Agent Execution")
-    print("="*60)
+    print("=" * 60)
 
     coordinator = AgentCoordinator()
 
     # Create multiple research tasks
     handoffs = [
+        AgentHandoff(agent_type=AgentType.WEB_RESEARCHER, task="Research AI safety", context={}),
+        AgentHandoff(agent_type=AgentType.WEB_RESEARCHER, task="Research AI ethics", context={}),
         AgentHandoff(
-            agent_type=AgentType.WEB_RESEARCHER,
-            task="Research AI safety",
-            context={}
+            agent_type=AgentType.WEB_RESEARCHER, task="Research AI governance", context={}
         ),
-        AgentHandoff(
-            agent_type=AgentType.WEB_RESEARCHER,
-            task="Research AI ethics",
-            context={}
-        ),
-        AgentHandoff(
-            agent_type=AgentType.WEB_RESEARCHER,
-            task="Research AI governance",
-            context={}
-        )
     ]
 
     print("\nResearching 3 topics in parallel:")
@@ -130,9 +112,9 @@ async def demo_parallel_execution():
 
 def main():
     """Run all demos"""
-    print("\n" + "🔬 " + "="*56 + " 🔬")
+    print("\n" + "🔬 " + "=" * 56 + " 🔬")
     print("   RESEARCH HUB - Multi-Agent Framework Demo")
-    print("🔬 " + "="*56 + " 🔬")
+    print("🔬 " + "=" * 56 + " 🔬")
 
     # Demo 1: Orchestrator
     demo_orchestrator()
@@ -142,9 +124,9 @@ def main():
     asyncio.run(demo_qa_workflow())
     asyncio.run(demo_parallel_execution())
 
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("✅ All demos completed successfully!")
-    print("="*60)
+    print("=" * 60)
     print("\nNext steps:")
     print("  • Run 'streamlit run frontend/app.py' for the web UI")
     print("  • Check examples/ folder for more usage patterns")
@@ -154,12 +136,12 @@ def main():
 
 if __name__ == "__main__":
     # Load .env file if it exists
-    if os.path.exists('.env'):
-        with open('.env', 'r') as f:
+    if os.path.exists(".env"):
+        with open(".env", "r") as f:
             for line in f:
                 line = line.strip()
-                if line and not line.startswith('#') and '=' in line:
-                    key, value = line.split('=', 1)
+                if line and not line.startswith("#") and "=" in line:
+                    key, value = line.split("=", 1)
                     os.environ[key] = value
 
     # Ensure API key is set

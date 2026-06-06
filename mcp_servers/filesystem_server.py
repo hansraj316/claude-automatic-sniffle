@@ -2,12 +2,14 @@
 Filesystem MCP Server
 Provides file system operations for document management
 """
-import os
+
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict, List
+
 from mcp.server import Server
-from mcp.types import Tool, TextContent
+from mcp.types import TextContent, Tool
 
 
 class FilesystemMCPServer:
@@ -33,11 +35,11 @@ class FilesystemMCPServer:
                         "properties": {
                             "file_path": {
                                 "type": "string",
-                                "description": "Path to file relative to knowledge base"
+                                "description": "Path to file relative to knowledge base",
                             }
                         },
-                        "required": ["file_path"]
-                    }
+                        "required": ["file_path"],
+                    },
                 ),
                 Tool(
                     name="write_file",
@@ -47,15 +49,15 @@ class FilesystemMCPServer:
                         "properties": {
                             "file_path": {
                                 "type": "string",
-                                "description": "Path to file relative to knowledge base"
+                                "description": "Path to file relative to knowledge base",
                             },
                             "content": {
                                 "type": "string",
-                                "description": "Content to write to file"
-                            }
+                                "description": "Content to write to file",
+                            },
                         },
-                        "required": ["file_path", "content"]
-                    }
+                        "required": ["file_path", "content"],
+                    },
                 ),
                 Tool(
                     name="list_files",
@@ -66,10 +68,10 @@ class FilesystemMCPServer:
                             "directory": {
                                 "type": "string",
                                 "description": "Directory to list (optional)",
-                                "default": "."
+                                "default": ".",
                             }
-                        }
-                    }
+                        },
+                    },
                 ),
                 Tool(
                     name="delete_file",
@@ -77,14 +79,11 @@ class FilesystemMCPServer:
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "file_path": {
-                                "type": "string",
-                                "description": "Path to file to delete"
-                            }
+                            "file_path": {"type": "string", "description": "Path to file to delete"}
                         },
-                        "required": ["file_path"]
-                    }
-                )
+                        "required": ["file_path"],
+                    },
+                ),
             ]
 
         @self.server.call_tool()
@@ -105,7 +104,7 @@ class FilesystemMCPServer:
         """Read file from knowledge base"""
         try:
             full_path = self.base_path / file_path
-            with open(full_path, 'r', encoding='utf-8') as f:
+            with open(full_path, "r", encoding="utf-8") as f:
                 content = f.read()
             return [TextContent(type="text", text=content)]
         except Exception as e:
@@ -116,7 +115,7 @@ class FilesystemMCPServer:
         try:
             full_path = self.base_path / file_path
             full_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(full_path, 'w', encoding='utf-8') as f:
+            with open(full_path, "w", encoding="utf-8") as f:
                 f.write(content)
             return [TextContent(type="text", text=f"Successfully wrote to {file_path}")]
         except Exception as e:
@@ -126,7 +125,9 @@ class FilesystemMCPServer:
         """List files in knowledge base directory"""
         try:
             full_path = self.base_path / directory
-            files = [str(f.relative_to(self.base_path)) for f in full_path.rglob("*") if f.is_file()]
+            files = [
+                str(f.relative_to(self.base_path)) for f in full_path.rglob("*") if f.is_file()
+            ]
             return [TextContent(type="text", text=json.dumps(files, indent=2))]
         except Exception as e:
             return [TextContent(type="text", text=f"Error listing files: {str(e)}")]
@@ -143,14 +144,13 @@ class FilesystemMCPServer:
     def run(self):
         """Run the MCP server"""
         import asyncio
+
         from mcp.server.stdio import stdio_server
 
         async def main():
             async with stdio_server() as (read_stream, write_stream):
                 await self.server.run(
-                    read_stream,
-                    write_stream,
-                    self.server.create_initialization_options()
+                    read_stream, write_stream, self.server.create_initialization_options()
                 )
 
         asyncio.run(main())

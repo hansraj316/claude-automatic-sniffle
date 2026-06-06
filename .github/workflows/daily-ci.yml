@@ -1,0 +1,49 @@
+name: Daily CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Daily at 06:00 UTC
+    - cron: "0 6 * * *"
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff black mypy pytest pytest-asyncio pytest-mock respx
+          pip install anthropic httpx pyyaml pydantic typing-extensions
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Format check (black)
+        run: black --check .
+
+      - name: Type check (mypy)
+        # Non-blocking initially: type gaps in the existing code base should
+        # not fail the whole pipeline while the project ramps up annotations.
+        run: mypy agents mcp_servers || true
+
+      - name: Run tests
+        # The suite is fully mocked (respx), so no API key is required.
+        env:
+          ANTHROPIC_API_KEY: ""
+        run: pytest -q

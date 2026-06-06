@@ -2,11 +2,13 @@
 Q&A Agent
 Specializes in answering questions using retrieved context and knowledge
 """
+
 import os
 import sys
-from typing import Dict, List, Any, Optional
-from anthropic import Anthropic
 from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from anthropic import Anthropic
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -30,7 +32,7 @@ class QAAgent:
         self,
         question: str,
         context: Optional[str] = None,
-        conversation_history: Optional[List[Dict]] = None
+        conversation_history: Optional[List[Dict]] = None,
     ) -> Dict[str, Any]:
         """
         Answer a question using available context
@@ -40,10 +42,12 @@ class QAAgent:
         # Build conversation context
         history_text = ""
         if conversation_history:
-            history_text = "Previous conversation:\n" + "\n".join([
-                f"{msg['role']}: {msg['content']}"
-                for msg in conversation_history[-5:]  # Last 5 messages
-            ])
+            history_text = "Previous conversation:\n" + "\n".join(
+                [
+                    f"{msg['role']}: {msg['content']}"
+                    for msg in conversation_history[-5:]  # Last 5 messages
+                ]
+            )
 
         qa_prompt = f"""Answer this question comprehensively:
 
@@ -75,24 +79,26 @@ Provide your answer in JSON format:
             model=self.model,
             max_tokens=2500,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": qa_prompt}]
+            messages=[{"role": "user", "content": qa_prompt}],
         )
 
         return {
             "agent": "qa_agent",
             "question": question,
             "result": response.content[0].text,
-            "status": "completed"
+            "status": "completed",
         }
 
-    def explain_concept(self, concept: str, depth: str = "standard", audience: str = "general") -> Dict[str, Any]:
+    def explain_concept(
+        self, concept: str, depth: str = "standard", audience: str = "general"
+    ) -> Dict[str, Any]:
         """
         Explain a concept at appropriate depth for audience
         """
         depth_guide = {
             "brief": "2-3 sentences, high-level overview",
             "standard": "2-3 paragraphs, balanced explanation",
-            "detailed": "comprehensive explanation with examples"
+            "detailed": "comprehensive explanation with examples",
         }
 
         explanation_prompt = f"""Explain this concept:
@@ -124,13 +130,10 @@ Provide explanation in JSON format:
             model=self.model,
             max_tokens=3000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": explanation_prompt}]
+            messages=[{"role": "user", "content": explanation_prompt}],
         )
 
-        return {
-            "agent": "qa_agent",
-            "explanation": response.content[0].text
-        }
+        return {"agent": "qa_agent", "explanation": response.content[0].text}
 
     def compare_concepts(self, concept1: str, concept2: str) -> Dict[str, Any]:
         """
@@ -170,13 +173,10 @@ Provide comparison in JSON format:
             model=self.model,
             max_tokens=2000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": comparison_prompt}]
+            messages=[{"role": "user", "content": comparison_prompt}],
         )
 
-        return {
-            "agent": "qa_agent",
-            "comparison": response.content[0].text
-        }
+        return {"agent": "qa_agent", "comparison": response.content[0].text}
 
     def generate_faq(self, topic: str, num_questions: int = 5) -> Dict[str, Any]:
         """
@@ -210,13 +210,10 @@ Provide FAQ in JSON format:
             model=self.model,
             max_tokens=3000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": faq_prompt}]
+            messages=[{"role": "user", "content": faq_prompt}],
         )
 
-        return {
-            "agent": "qa_agent",
-            "faq": response.content[0].text
-        }
+        return {"agent": "qa_agent", "faq": response.content[0].text}
 
 
 # Example usage
@@ -224,6 +221,6 @@ if __name__ == "__main__":
     agent = QAAgent()
     result = agent.answer_question(
         "What are AI agents?",
-        context="AI agents are autonomous systems that can perceive, decide, and act..."
+        context="AI agents are autonomous systems that can perceive, decide, and act...",
     )
     print(result)

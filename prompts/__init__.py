@@ -1,5 +1,5 @@
 """Agent System Prompts"""
-import os
+
 from pathlib import Path
 
 
@@ -7,7 +7,7 @@ def load_prompt(prompt_name: str) -> str:
     """Load a prompt from file"""
     prompt_file = Path(__file__).parent / f"{prompt_name}_prompt.txt"
     if prompt_file.exists():
-        with open(prompt_file, 'r', encoding='utf-8') as f:
+        with open(prompt_file, "r", encoding="utf-8") as f:
             return f.read()
     else:
         raise FileNotFoundError(f"Prompt file not found: {prompt_file}")
@@ -28,5 +28,5 @@ __all__ = [
     "DOCUMENT_ANALYZER_PROMPT",
     "SUMMARY_GENERATOR_PROMPT",
     "QA_AGENT_PROMPT",
-    "CITATION_MANAGER_PROMPT"
+    "CITATION_MANAGER_PROMPT",
 ]

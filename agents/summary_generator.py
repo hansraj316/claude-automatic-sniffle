@@ -2,11 +2,13 @@
 Summary Generator Agent
 Specializes in creating summaries, reports, and distilled insights
 """
+
 import os
 import sys
-from typing import Dict, List, Any, Optional
-from anthropic import Anthropic
 from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from anthropic import Anthropic
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -31,7 +33,7 @@ class SummaryGeneratorAgent:
         content: str,
         summary_type: str = "standard",
         length: str = "medium",
-        context: Dict[str, Any] = None
+        context: Dict[str, Any] = None,
     ) -> Dict[str, Any]:
         """
         Generate a summary of content
@@ -41,7 +43,7 @@ class SummaryGeneratorAgent:
         length_guide = {
             "brief": "2-3 sentences, <100 words",
             "medium": "1-2 paragraphs, 100-300 words",
-            "detailed": "3-5 paragraphs, 300-600 words"
+            "detailed": "3-5 paragraphs, 300-600 words",
         }
 
         summary_prompt = f"""Generate a {summary_type} summary of this content:
@@ -74,14 +76,14 @@ Provide summary in JSON format:
             model=self.model,
             max_tokens=2000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": summary_prompt}]
+            messages=[{"role": "user", "content": summary_prompt}],
         )
 
         return {
             "agent": "summary_generator",
             "summary_type": summary_type,
             "result": response.content[0].text,
-            "status": "completed"
+            "status": "completed",
         }
 
     def generate_multi_level_summary(self, content: str) -> Dict[str, Any]:
@@ -117,19 +119,16 @@ Provide three levels in JSON format:
             model=self.model,
             max_tokens=3000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": multi_level_prompt}]
+            messages=[{"role": "user", "content": multi_level_prompt}],
         )
 
-        return {
-            "agent": "summary_generator",
-            "multi_level_summary": response.content[0].text
-        }
+        return {"agent": "summary_generator", "multi_level_summary": response.content[0].text}
 
     def generate_report(
         self,
         research_data: Dict[str, Any],
         report_type: str = "research_report",
-        target_audience: str = "general"
+        target_audience: str = "general",
     ) -> Dict[str, Any]:
         """
         Generate a comprehensive report from research data
@@ -180,22 +179,21 @@ Provide in JSON format:
             model=self.model,
             max_tokens=4000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": report_prompt}]
+            messages=[{"role": "user", "content": report_prompt}],
         )
 
-        return {
-            "agent": "summary_generator",
-            "report": response.content[0].text
-        }
+        return {"agent": "summary_generator", "report": response.content[0].text}
 
     def synthesize_multiple_sources(self, sources: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
         Synthesize information from multiple sources
         """
-        sources_text = "\n\n".join([
-            f"Source {i+1}: {src.get('title', 'Untitled')}\n{src.get('content', '')[:2000]}"
-            for i, src in enumerate(sources)
-        ])
+        sources_text = "\n\n".join(
+            [
+                f"Source {i+1}: {src.get('title', 'Untitled')}\n{src.get('content', '')[:2000]}"
+                for i, src in enumerate(sources)
+            ]
+        )
 
         synthesis_prompt = f"""Synthesize information from these multiple sources:
 
@@ -219,21 +217,16 @@ Create a synthesis in JSON format:
             model=self.model,
             max_tokens=3000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": synthesis_prompt}]
+            messages=[{"role": "user", "content": synthesis_prompt}],
         )
 
-        return {
-            "agent": "summary_generator",
-            "synthesis": response.content[0].text
-        }
+        return {"agent": "summary_generator", "synthesis": response.content[0].text}
 
 
 # Example usage
 if __name__ == "__main__":
     agent = SummaryGeneratorAgent()
     result = agent.generate_summary(
-        "Long document content here...",
-        summary_type="executive",
-        length="brief"
+        "Long document content here...", summary_type="executive", length="brief"
     )
     print(result)

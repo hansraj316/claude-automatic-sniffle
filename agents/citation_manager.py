@@ -2,15 +2,17 @@
 Citation Manager Agent
 Specializes in managing citations, references, and bibliographies
 """
+
 import os
 import sys
-from typing import Dict, List, Any, Optional
-from anthropic import Anthropic
 from datetime import datetime
 from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
+from agents.citation_formatter import format_citation_local, has_required_fields
+from agents.client_factory import build_client, safe_create
 from prompts import CITATION_MANAGER_PROMPT
 
 
@@ -21,21 +23,33 @@ class CitationManagerAgent:
 
     def __init__(self, api_key: Optional[str] = None, model: str = "claude-sonnet-4-5-20250929"):
         self.api_key = api_key or os.getenv("ANTHROPIC_API_KEY")
-        self.client = Anthropic(api_key=self.api_key)
+        self.client = build_client(api_key=self.api_key)
         self.model = model
 
         # Load system prompt from file
         self.system_prompt = CITATION_MANAGER_PROMPT
 
     def create_citation(
-        self,
-        source_info: Dict[str, Any],
-        citation_style: str = "APA",
-        citation_type: str = "full"
+        self, source_info: Dict[str, Any], citation_style: str = "APA", citation_type: str = "full"
     ) -> Dict[str, Any]:
         """
-        Create a citation from source information
+        Create a citation from source information.
+
+        When the structured source has the fields required for deterministic
+        formatting (author/year/title), the offline formatter is used so the
+        result is fast, free, and reproducible. Messy or incomplete sources
+        fall back to the LLM path.
         """
+        if citation_type == "full" and has_required_fields(source_info):
+            local = format_citation_local(source_info, style=citation_style)
+            return {
+                "agent": "citation_manager",
+                "citation_style": local["citation_style"],
+                "result": local,
+                "status": "completed",
+                "source": "local_formatter",
+            }
+
         source_str = "\n".join([f"{k}: {v}" for k, v in source_info.items()])
 
         citation_prompt = f"""Create a {citation_style} citation for this source:
@@ -62,33 +76,41 @@ Provide citation in JSON format:
 }}
 """
 
-        response = self.client.messages.create(
+        outcome = safe_create(
+            self.client,
             model=self.model,
             max_tokens=1500,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": citation_prompt}]
+            messages=[{"role": "user", "content": citation_prompt}],
         )
+
+        if outcome["status"] == "error":
+            return {
+                "agent": "citation_manager",
+                "citation_style": citation_style,
+                "error": outcome["error"],
+                "status": "error",
+            }
 
         return {
             "agent": "citation_manager",
             "citation_style": citation_style,
-            "result": response.content[0].text,
-            "status": "completed"
+            "result": outcome["text"],
+            "status": "completed",
         }
 
     def generate_bibliography(
-        self,
-        citations: List[Dict[str, Any]],
-        style: str = "APA",
-        organize_by: str = "alphabetical"
+        self, citations: List[Dict[str, Any]], style: str = "APA", organize_by: str = "alphabetical"
     ) -> Dict[str, Any]:
         """
         Generate a bibliography from multiple citations
         """
-        citations_text = "\n\n".join([
-            f"Citation {i+1}:\n" + "\n".join([f"{k}: {v}" for k, v in cit.items()])
-            for i, cit in enumerate(citations)
-        ])
+        citations_text = "\n\n".join(
+            [
+                f"Citation {i+1}:\n" + "\n".join([f"{k}: {v}" for k, v in cit.items()])
+                for i, cit in enumerate(citations)
+            ]
+        )
 
         bibliography_prompt = f"""Generate a bibliography in {style} format:
 
@@ -123,15 +145,14 @@ Provide bibliography in JSON format:
             model=self.model,
             max_tokens=3000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": bibliography_prompt}]
+            messages=[{"role": "user", "content": bibliography_prompt}],
         )
 
-        return {
-            "agent": "citation_manager",
-            "bibliography": response.content[0].text
-        }
+        return {"agent": "citation_manager", "bibliography": response.content[0].text}
 
-    def extract_citation_info(self, source_text: str, source_url: Optional[str] = None) -> Dict[str, Any]:
+    def extract_citation_info(
+        self, source_text: str, source_url: Optional[str] = None
+    ) -> Dict[str, Any]:
         """
         Extract citation information from source text
         """
@@ -172,13 +193,10 @@ Extract in JSON format:
             model=self.model,
             max_tokens=1500,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": extraction_prompt}]
+            messages=[{"role": "user", "content": extraction_prompt}],
         )
 
-        return {
-            "agent": "citation_manager",
-            "extracted_info": response.content[0].text
-        }
+        return {"agent": "citation_manager", "extracted_info": response.content[0].text}
 
     def validate_citations(self, citations: List[str], style: str = "APA") -> Dict[str, Any]:
         """
@@ -224,15 +242,14 @@ Provide validation in JSON format:
             model=self.model,
             max_tokens=2500,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": validation_prompt}]
+            messages=[{"role": "user", "content": validation_prompt}],
         )
 
-        return {
-            "agent": "citation_manager",
-            "validation": response.content[0].text
-        }
+        return {"agent": "citation_manager", "validation": response.content[0].text}
 
-    def convert_citation_style(self, citation: str, from_style: str, to_style: str) -> Dict[str, Any]:
+    def convert_citation_style(
+        self, citation: str, from_style: str, to_style: str
+    ) -> Dict[str, Any]:
         """
         Convert a citation from one style to another
         """
@@ -257,13 +274,10 @@ Provide conversion in JSON format:
             model=self.model,
             max_tokens=1000,
             system=self.system_prompt,
-            messages=[{"role": "user", "content": conversion_prompt}]
+            messages=[{"role": "user", "content": conversion_prompt}],
         )
 
-        return {
-            "agent": "citation_manager",
-            "conversion": response.content[0].text
-        }
+        return {"agent": "citation_manager", "conversion": response.content[0].text}
 
 
 # Example usage
@@ -276,8 +290,8 @@ if __name__ == "__main__":
             "title": "AI Agents in Practice",
             "journal": "Journal of AI Research",
             "volume": "15",
-            "pages": "120-135"
+            "pages": "120-135",
         },
-        citation_style="APA"
+        citation_style="APA",
     )
     print(result)
