@@ -1,0 +1,17 @@
+# Development & quality tooling
+-r requirements.txt
+
+# Linting & formatting
+ruff>=0.6.0
+black>=24.0.0
+
+# Type checking
+mypy>=1.11.0
+
+# Test tooling (also pinned in requirements.txt for runtime convenience)
+respx>=0.21.0
+pytest-asyncio>=0.24.0
+pytest-mock>=3.14.0
+
+# Pre-commit hooks
+pre-commit>=3.8.0

@@ -1,16 +1,12 @@
 """
 Tests for agent handoffs and coordination
 """
-import pytest
-import asyncio
+
 import os
-from agents import (
-    AgentCoordinator,
-    AgentHandoff,
-    AgentType,
-    HandoffPlan,
-    HandoffStrategy
-)
+
+import pytest
+
+from agents import AgentCoordinator, AgentHandoff, AgentType, HandoffPlan, HandoffStrategy
 
 
 @pytest.fixture
@@ -31,7 +27,7 @@ class TestAgentHandoff:
             agent_type=AgentType.WEB_RESEARCHER,
             task="Test task",
             context={"key": "value"},
-            priority=1
+            priority=1,
         )
         assert handoff.agent_type == AgentType.WEB_RESEARCHER
         assert handoff.task == "Test task"
@@ -49,7 +45,7 @@ class TestAgentCoordinator:
         handoff = AgentHandoff(
             agent_type=AgentType.QA_AGENT,
             task="What is AI?",
-            context={"context": "AI is artificial intelligence"}
+            context={"context": "AI is artificial intelligence"},
         )
         response = await coordinator.execute_handoff(handoff)
         assert response.agent_type == AgentType.QA_AGENT
@@ -58,34 +54,41 @@ class TestAgentCoordinator:
     @pytest.mark.asyncio
     async def test_sequential_handoffs(self, coordinator):
         handoffs = [
-            AgentHandoff(
-                agent_type=AgentType.WEB_RESEARCHER,
-                task="Research AI",
-                context={}
-            ),
+            AgentHandoff(agent_type=AgentType.WEB_RESEARCHER, task="Research AI", context={}),
             AgentHandoff(
                 agent_type=AgentType.SUMMARY_GENERATOR,
                 task="Summarize research",
-                context={"content": "Research findings"}
-            )
+                context={"content": "Research findings"},
+            ),
         ]
         results = await coordinator.execute_sequential_handoffs(handoffs)
         assert len(results) == 2
         assert all(isinstance(r.success, bool) for r in results)
 
     @pytest.mark.asyncio
+    async def test_sequential_handoffs_call_endpoint_per_agent(
+        self, coordinator, mock_anthropic_api
+    ):
+        """Each agent in a sequential handoff hits the mocked endpoint once."""
+        handoffs = [
+            AgentHandoff(agent_type=AgentType.WEB_RESEARCHER, task="Research AI", context={}),
+            AgentHandoff(
+                agent_type=AgentType.SUMMARY_GENERATOR,
+                task="Summarize research",
+                context={"content": "Research findings"},
+            ),
+        ]
+        results = await coordinator.execute_sequential_handoffs(handoffs)
+        assert len(results) == 2
+        assert all(r.success for r in results)
+        # One LLM round-trip per agent (web_researcher + summary_generator).
+        assert mock_anthropic_api.calls.call_count == 2
+
+    @pytest.mark.asyncio
     async def test_parallel_handoffs(self, coordinator):
         handoffs = [
-            AgentHandoff(
-                agent_type=AgentType.WEB_RESEARCHER,
-                task="Research topic 1",
-                context={}
-            ),
-            AgentHandoff(
-                agent_type=AgentType.WEB_RESEARCHER,
-                task="Research topic 2",
-                context={}
-            )
+            AgentHandoff(agent_type=AgentType.WEB_RESEARCHER, task="Research topic 1", context={}),
+            AgentHandoff(agent_type=AgentType.WEB_RESEARCHER, task="Research topic 2", context={}),
         ]
         results = await coordinator.execute_parallel_handoffs(handoffs)
         assert len(results) == 2
@@ -102,8 +105,7 @@ class TestAgentCoordinator:
     @pytest.mark.asyncio
     async def test_qa_workflow(self, coordinator):
         plan = coordinator.create_qa_workflow(
-            question="What is machine learning?",
-            context="ML is a subset of AI"
+            question="What is machine learning?", context="ML is a subset of AI"
         )
         assert plan.strategy == HandoffStrategy.SEQUENTIAL
 
@@ -124,15 +126,9 @@ class TestHandoffPlan:
     def test_plan_creation(self):
         plan = HandoffPlan(
             strategy=HandoffStrategy.SEQUENTIAL,
-            agents=[
-                AgentHandoff(
-                    agent_type=AgentType.WEB_RESEARCHER,
-                    task="Research",
-                    context={}
-                )
-            ],
+            agents=[AgentHandoff(agent_type=AgentType.WEB_RESEARCHER, task="Research", context={})],
             merge_results=True,
-            timeout=300
+            timeout=300,
         )
         assert plan.strategy == HandoffStrategy.SEQUENTIAL
         assert len(plan.agents) == 1
@@ -146,10 +142,10 @@ class TestHandoffPlan:
                 AgentHandoff(
                     agent_type=AgentType.SUMMARY_GENERATOR,
                     task="Summarize this text",
-                    context={"content": "Sample text to summarize"}
+                    context={"content": "Sample text to summarize"},
                 )
             ],
-            timeout=60
+            timeout=60,
         )
         results = await coordinator.execute_plan(plan)
         assert len(results) == 1
@@ -159,16 +155,10 @@ class TestWorkflowStrategies:
     @pytest.mark.asyncio
     async def test_chain_handoffs(self, coordinator):
         handoffs = [
+            AgentHandoff(agent_type=AgentType.WEB_RESEARCHER, task="Find information", context={}),
             AgentHandoff(
-                agent_type=AgentType.WEB_RESEARCHER,
-                task="Find information",
-                context={}
+                agent_type=AgentType.DOCUMENT_ANALYZER, task="Analyze findings", context={}
             ),
-            AgentHandoff(
-                agent_type=AgentType.DOCUMENT_ANALYZER,
-                task="Analyze findings",
-                context={}
-            )
         ]
         result = await coordinator.execute_chain_handoffs(handoffs)
         assert result.agent_type == AgentType.DOCUMENT_ANALYZER
@@ -182,11 +172,10 @@ class TestWorkflowStrategies:
             AgentHandoff(
                 agent_type=AgentType.QA_AGENT,
                 task="Answer question",
-                context={"question": "What is AI?"}
+                context={"question": "What is AI?"},
             )
         ]
         results = await coordinator.execute_conditional_handoffs(
-            handoffs,
-            condition_func=always_continue
+            handoffs, condition_func=always_continue
         )
         assert len(results) > 0

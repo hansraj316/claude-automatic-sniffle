@@ -1,9 +1,10 @@
 """
 Agent Workflow Visualizer Component
 """
+
+from typing import Any, Dict, List
+
 import streamlit as st
-from typing import List, Dict, Any
-import json
 
 
 def render_agent_workflow(results: List[Any], detailed: bool = False):
@@ -74,9 +75,7 @@ def render_agent_metrics(handoff_history: List[Dict[str, Any]]):
             success_rate = (success_counts.get(agent, 0) / count * 100) if count > 0 else 0
 
             st.metric(
-                label=agent_name,
-                value=f"{count} calls",
-                delta=f"{success_rate:.0f}% success"
+                label=agent_name, value=f"{count} calls", delta=f"{success_rate:.0f}% success"
             )
 
 

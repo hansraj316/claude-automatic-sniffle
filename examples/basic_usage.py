@@ -1,9 +1,11 @@
 """
 Basic usage examples for Research Hub
 """
-import os
+
 import asyncio
-from agents import DocumentOrchestrator, AgentCoordinator, AgentHandoff, AgentType
+import os
+
+from agents import AgentCoordinator, AgentHandoff, AgentType, DocumentOrchestrator
 
 
 def example_1_orchestrator():
@@ -16,9 +18,7 @@ def example_1_orchestrator():
     orchestrator = DocumentOrchestrator()
 
     # Simple question
-    response = orchestrator.process_message(
-        "What are the key benefits of multi-agent systems?"
-    )
+    response = orchestrator.process_message("What are the key benefits of multi-agent systems?")
     print(f"\nResponse: {response}\n")
 
 
@@ -32,9 +32,7 @@ async def example_2_research_workflow():
     coordinator = AgentCoordinator()
 
     # Create research workflow
-    plan = coordinator.create_research_workflow(
-        "Latest developments in AI agents for 2025"
-    )
+    plan = coordinator.create_research_workflow("Latest developments in AI agents for 2025")
 
     # Execute workflow
     results = await coordinator.execute_plan(plan)
@@ -61,8 +59,7 @@ async def example_3_qa_workflow():
 
     # Create Q&A workflow
     plan = coordinator.create_qa_workflow(
-        question="What are the main types of AI agents?",
-        context=context
+        question="What are the main types of AI agents?", context=context
     )
 
     # Execute
@@ -83,9 +80,7 @@ async def example_4_custom_workflow():
     # Step 1: Research
     research_result = await coordinator.execute_handoff(
         AgentHandoff(
-            agent_type=AgentType.WEB_RESEARCHER,
-            task="Research Claude Agent SDK",
-            context={}
+            agent_type=AgentType.WEB_RESEARCHER, task="Research Claude Agent SDK", context={}
         )
     )
 
@@ -97,7 +92,7 @@ async def example_4_custom_workflow():
             AgentHandoff(
                 agent_type=AgentType.DOCUMENT_ANALYZER,
                 task="Analyze research findings",
-                context={"research": research_result.result}
+                context={"research": research_result.result},
             )
         )
         print(f"Analysis completed: {analysis_result.success}")
@@ -111,8 +106,8 @@ async def example_4_custom_workflow():
                     context={
                         "content": analysis_result.result,
                         "summary_type": "executive",
-                        "length": "brief"
-                    }
+                        "length": "brief",
+                    },
                 )
             )
             print(f"Summary created: {summary_result.success}")
@@ -128,21 +123,11 @@ async def example_5_parallel_execution():
 
     # Research multiple topics in parallel
     handoffs = [
+        AgentHandoff(agent_type=AgentType.WEB_RESEARCHER, task="Research AI ethics", context={}),
+        AgentHandoff(agent_type=AgentType.WEB_RESEARCHER, task="Research AI safety", context={}),
         AgentHandoff(
-            agent_type=AgentType.WEB_RESEARCHER,
-            task="Research AI ethics",
-            context={}
+            agent_type=AgentType.WEB_RESEARCHER, task="Research AI governance", context={}
         ),
-        AgentHandoff(
-            agent_type=AgentType.WEB_RESEARCHER,
-            task="Research AI safety",
-            context={}
-        ),
-        AgentHandoff(
-            agent_type=AgentType.WEB_RESEARCHER,
-            task="Research AI governance",
-            context={}
-        )
     ]
 
     # Execute in parallel

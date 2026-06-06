@@ -2,10 +2,12 @@
 GitHub MCP Server
 Provides GitHub integration for code and documentation management
 """
+
 import json
 from typing import Any, Dict, List
+
 from mcp.server import Server
-from mcp.types import Tool, TextContent
+from mcp.types import TextContent, Tool
 
 
 class GitHubMCPServer:
@@ -27,22 +29,19 @@ class GitHubMCPServer:
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "query": {
-                                "type": "string",
-                                "description": "Search query"
-                            },
+                            "query": {"type": "string", "description": "Search query"},
                             "language": {
                                 "type": "string",
-                                "description": "Filter by programming language"
+                                "description": "Filter by programming language",
                             },
                             "max_results": {
                                 "type": "integer",
                                 "description": "Maximum number of results",
-                                "default": 10
-                            }
+                                "default": 10,
+                            },
                         },
-                        "required": ["query"]
-                    }
+                        "required": ["query"],
+                    },
                 ),
                 Tool(
                     name="get_repository_info",
@@ -50,17 +49,11 @@ class GitHubMCPServer:
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "owner": {
-                                "type": "string",
-                                "description": "Repository owner"
-                            },
-                            "repo": {
-                                "type": "string",
-                                "description": "Repository name"
-                            }
+                            "owner": {"type": "string", "description": "Repository owner"},
+                            "repo": {"type": "string", "description": "Repository name"},
                         },
-                        "required": ["owner", "repo"]
-                    }
+                        "required": ["owner", "repo"],
+                    },
                 ),
                 Tool(
                     name="get_file_content",
@@ -68,26 +61,17 @@ class GitHubMCPServer:
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "owner": {
-                                "type": "string",
-                                "description": "Repository owner"
-                            },
-                            "repo": {
-                                "type": "string",
-                                "description": "Repository name"
-                            },
-                            "path": {
-                                "type": "string",
-                                "description": "File path in repository"
-                            },
+                            "owner": {"type": "string", "description": "Repository owner"},
+                            "repo": {"type": "string", "description": "Repository name"},
+                            "path": {"type": "string", "description": "File path in repository"},
                             "branch": {
                                 "type": "string",
                                 "description": "Branch name",
-                                "default": "main"
-                            }
+                                "default": "main",
+                            },
                         },
-                        "required": ["owner", "repo", "path"]
-                    }
+                        "required": ["owner", "repo", "path"],
+                    },
                 ),
                 Tool(
                     name="list_repository_files",
@@ -95,22 +79,16 @@ class GitHubMCPServer:
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "owner": {
-                                "type": "string",
-                                "description": "Repository owner"
-                            },
-                            "repo": {
-                                "type": "string",
-                                "description": "Repository name"
-                            },
+                            "owner": {"type": "string", "description": "Repository owner"},
+                            "repo": {"type": "string", "description": "Repository name"},
                             "path": {
                                 "type": "string",
                                 "description": "Directory path",
-                                "default": ""
-                            }
+                                "default": "",
+                            },
                         },
-                        "required": ["owner", "repo"]
-                    }
+                        "required": ["owner", "repo"],
+                    },
                 ),
                 Tool(
                     name="search_code",
@@ -118,18 +96,12 @@ class GitHubMCPServer:
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "query": {
-                                "type": "string",
-                                "description": "Code search query"
-                            },
-                            "language": {
-                                "type": "string",
-                                "description": "Filter by language"
-                            }
+                            "query": {"type": "string", "description": "Code search query"},
+                            "language": {"type": "string", "description": "Filter by language"},
                         },
-                        "required": ["query"]
-                    }
-                )
+                        "required": ["query"],
+                    },
+                ),
             ]
 
         @self.server.call_tool()
@@ -143,13 +115,11 @@ class GitHubMCPServer:
                     arguments["owner"],
                     arguments["repo"],
                     arguments["path"],
-                    arguments.get("branch", "main")
+                    arguments.get("branch", "main"),
                 )
             elif name == "list_repository_files":
                 return await self._list_repository_files(
-                    arguments["owner"],
-                    arguments["repo"],
-                    arguments.get("path", "")
+                    arguments["owner"], arguments["repo"], arguments.get("path", "")
                 )
             elif name == "search_code":
                 return await self._search_code(arguments)
@@ -159,8 +129,9 @@ class GitHubMCPServer:
     async def _search_repositories(self, params: Dict[str, Any]) -> List[TextContent]:
         """Search GitHub repositories"""
         try:
-            from github import Github
             import os
+
+            from github import Github
 
             # GitHub token from environment
             token = os.getenv("GITHUB_TOKEN")
@@ -173,14 +144,16 @@ class GitHubMCPServer:
             repos = g.search_repositories(query=query)
 
             results = []
-            for repo in repos[:params.get("max_results", 10)]:
-                results.append({
-                    "name": repo.full_name,
-                    "description": repo.description,
-                    "url": repo.html_url,
-                    "stars": repo.stargazers_count,
-                    "language": repo.language
-                })
+            for repo in repos[: params.get("max_results", 10)]:
+                results.append(
+                    {
+                        "name": repo.full_name,
+                        "description": repo.description,
+                        "url": repo.html_url,
+                        "stars": repo.stargazers_count,
+                        "language": repo.language,
+                    }
+                )
 
             return [TextContent(type="text", text=json.dumps(results, indent=2))]
         except Exception as e:
@@ -189,8 +162,9 @@ class GitHubMCPServer:
     async def _get_repository_info(self, owner: str, repo: str) -> List[TextContent]:
         """Get repository information"""
         try:
-            from github import Github
             import os
+
+            from github import Github
 
             token = os.getenv("GITHUB_TOKEN")
             g = Github(token) if token else Github()
@@ -205,19 +179,22 @@ class GitHubMCPServer:
                 "forks": repository.forks_count,
                 "language": repository.language,
                 "topics": repository.get_topics(),
-                "default_branch": repository.default_branch
+                "default_branch": repository.default_branch,
             }
 
             return [TextContent(type="text", text=json.dumps(info, indent=2))]
         except Exception as e:
             return [TextContent(type="text", text=f"Error getting repository info: {str(e)}")]
 
-    async def _get_file_content(self, owner: str, repo: str, path: str, branch: str = "main") -> List[TextContent]:
+    async def _get_file_content(
+        self, owner: str, repo: str, path: str, branch: str = "main"
+    ) -> List[TextContent]:
         """Get file content from repository"""
         try:
-            from github import Github
-            import os
             import base64
+            import os
+
+            from github import Github
 
             token = os.getenv("GITHUB_TOKEN")
             g = Github(token) if token else Github()
@@ -228,16 +205,19 @@ class GitHubMCPServer:
             if isinstance(file_content, list):
                 return [TextContent(type="text", text="Path is a directory, not a file")]
 
-            content = base64.b64decode(file_content.content).decode('utf-8')
+            content = base64.b64decode(file_content.content).decode("utf-8")
             return [TextContent(type="text", text=content)]
         except Exception as e:
             return [TextContent(type="text", text=f"Error getting file content: {str(e)}")]
 
-    async def _list_repository_files(self, owner: str, repo: str, path: str = "") -> List[TextContent]:
+    async def _list_repository_files(
+        self, owner: str, repo: str, path: str = ""
+    ) -> List[TextContent]:
         """List files in repository directory"""
         try:
-            from github import Github
             import os
+
+            from github import Github
 
             token = os.getenv("GITHUB_TOKEN")
             g = Github(token) if token else Github()
@@ -250,12 +230,14 @@ class GitHubMCPServer:
 
             files = []
             for content in contents:
-                files.append({
-                    "name": content.name,
-                    "path": content.path,
-                    "type": content.type,
-                    "size": content.size
-                })
+                files.append(
+                    {
+                        "name": content.name,
+                        "path": content.path,
+                        "type": content.type,
+                        "size": content.size,
+                    }
+                )
 
             return [TextContent(type="text", text=json.dumps(files, indent=2))]
         except Exception as e:
@@ -264,8 +246,9 @@ class GitHubMCPServer:
     async def _search_code(self, params: Dict[str, Any]) -> List[TextContent]:
         """Search for code across GitHub"""
         try:
-            from github import Github
             import os
+
+            from github import Github
 
             token = os.getenv("GITHUB_TOKEN")
             g = Github(token) if token else Github()
@@ -278,11 +261,13 @@ class GitHubMCPServer:
 
             results = []
             for code in code_results[:10]:
-                results.append({
-                    "repository": code.repository.full_name,
-                    "path": code.path,
-                    "url": code.html_url
-                })
+                results.append(
+                    {
+                        "repository": code.repository.full_name,
+                        "path": code.path,
+                        "url": code.html_url,
+                    }
+                )
 
             return [TextContent(type="text", text=json.dumps(results, indent=2))]
         except Exception as e:
@@ -291,14 +276,13 @@ class GitHubMCPServer:
     def run(self):
         """Run the MCP server"""
         import asyncio
+
         from mcp.server.stdio import stdio_server
 
         async def main():
             async with stdio_server() as (read_stream, write_stream):
                 await self.server.run(
-                    read_stream,
-                    write_stream,
-                    self.server.create_initialization_options()
+                    read_stream, write_stream, self.server.create_initialization_options()
                 )
 
         asyncio.run(main())

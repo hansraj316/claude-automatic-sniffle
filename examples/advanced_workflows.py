@@ -1,14 +1,10 @@
 """
 Advanced workflow examples
 """
+
 import asyncio
-from agents import (
-    AgentCoordinator,
-    AgentHandoff,
-    AgentType,
-    HandoffPlan,
-    HandoffStrategy
-)
+
+from agents import AgentCoordinator, AgentHandoff, AgentType
 
 
 async def document_comparison_workflow():
@@ -22,18 +18,20 @@ async def document_comparison_workflow():
     doc2 = "Document 2 content about AI agents..."
 
     # Analyze both in parallel
-    analysis_results = await coordinator.execute_parallel_handoffs([
-        AgentHandoff(
-            agent_type=AgentType.DOCUMENT_ANALYZER,
-            task="Analyze document 1",
-            context={"content": doc1, "analysis_type": "comparative"}
-        ),
-        AgentHandoff(
-            agent_type=AgentType.DOCUMENT_ANALYZER,
-            task="Analyze document 2",
-            context={"content": doc2, "analysis_type": "comparative"}
-        )
-    ])
+    analysis_results = await coordinator.execute_parallel_handoffs(
+        [
+            AgentHandoff(
+                agent_type=AgentType.DOCUMENT_ANALYZER,
+                task="Analyze document 1",
+                context={"content": doc1, "analysis_type": "comparative"},
+            ),
+            AgentHandoff(
+                agent_type=AgentType.DOCUMENT_ANALYZER,
+                task="Analyze document 2",
+                context={"content": doc2, "analysis_type": "comparative"},
+            ),
+        ]
+    )
 
     # Synthesize comparison
     synthesis = await coordinator.execute_handoff(
@@ -42,8 +40,8 @@ async def document_comparison_workflow():
             task="Create comparison synthesis",
             context={
                 "sources": [r.result for r in analysis_results],
-                "summary_type": "comparative"
-            }
+                "summary_type": "comparative",
+            },
         )
     )
 
@@ -60,9 +58,7 @@ async def research_with_citations_workflow():
     # Step 1: Research
     research = await coordinator.execute_handoff(
         AgentHandoff(
-            agent_type=AgentType.WEB_RESEARCHER,
-            task="Research AI agent frameworks",
-            context={}
+            agent_type=AgentType.WEB_RESEARCHER, task="Research AI agent frameworks", context={}
         )
     )
 
@@ -71,19 +67,16 @@ async def research_with_citations_workflow():
         AgentHandoff(
             agent_type=AgentType.DOCUMENT_ANALYZER,
             task="Analyze research findings",
-            context={"research": research.result}
+            context={"research": research.result},
         )
     )
 
     # Step 3: Generate summary
-    summary = await coordinator.execute_handoff(
+    _summary = await coordinator.execute_handoff(
         AgentHandoff(
             agent_type=AgentType.SUMMARY_GENERATOR,
             task="Create research report",
-            context={
-                "analysis": analysis.result,
-                "report_type": "research_report"
-            }
+            context={"analysis": analysis.result, "report_type": "research_report"},
         )
     )
 
@@ -92,10 +85,7 @@ async def research_with_citations_workflow():
         AgentHandoff(
             agent_type=AgentType.CITATION_MANAGER,
             task="Create bibliography",
-            context={
-                "sources": research.result,
-                "style": "APA"
-            }
+            context={"sources": research.result, "style": "APA"},
         )
     )
 
@@ -115,35 +105,25 @@ async def multi_level_summary_workflow():
     """
 
     # Create summaries at different levels in parallel
-    summaries = await coordinator.execute_parallel_handoffs([
-        AgentHandoff(
-            agent_type=AgentType.SUMMARY_GENERATOR,
-            task="Create executive summary",
-            context={
-                "content": content,
-                "summary_type": "executive",
-                "length": "brief"
-            }
-        ),
-        AgentHandoff(
-            agent_type=AgentType.SUMMARY_GENERATOR,
-            task="Create standard summary",
-            context={
-                "content": content,
-                "summary_type": "standard",
-                "length": "medium"
-            }
-        ),
-        AgentHandoff(
-            agent_type=AgentType.SUMMARY_GENERATOR,
-            task="Create detailed summary",
-            context={
-                "content": content,
-                "summary_type": "technical",
-                "length": "detailed"
-            }
-        )
-    ])
+    summaries = await coordinator.execute_parallel_handoffs(
+        [
+            AgentHandoff(
+                agent_type=AgentType.SUMMARY_GENERATOR,
+                task="Create executive summary",
+                context={"content": content, "summary_type": "executive", "length": "brief"},
+            ),
+            AgentHandoff(
+                agent_type=AgentType.SUMMARY_GENERATOR,
+                task="Create standard summary",
+                context={"content": content, "summary_type": "standard", "length": "medium"},
+            ),
+            AgentHandoff(
+                agent_type=AgentType.SUMMARY_GENERATOR,
+                task="Create detailed summary",
+                context={"content": content, "summary_type": "technical", "length": "detailed"},
+            ),
+        ]
+    )
 
     print(f"Created {len(summaries)} summary levels\n")
 
@@ -165,27 +145,20 @@ async def conditional_research_workflow():
     # Research with conditional continuation
     handoffs = [
         AgentHandoff(
-            agent_type=AgentType.WEB_RESEARCHER,
-            task="Initial research on topic",
-            context={}
+            agent_type=AgentType.WEB_RESEARCHER, task="Initial research on topic", context={}
         ),
         AgentHandoff(
             agent_type=AgentType.DOCUMENT_ANALYZER,
             task="Quality check research",
-            context={"check_quality": True}
+            context={"check_quality": True},
         ),
         # This will only execute if quality check passes
         AgentHandoff(
-            agent_type=AgentType.SUMMARY_GENERATOR,
-            task="Create final report",
-            context={}
-        )
+            agent_type=AgentType.SUMMARY_GENERATOR, task="Create final report", context={}
+        ),
     ]
 
-    results = await coordinator.execute_conditional_handoffs(
-        handoffs,
-        condition_func=quality_check
-    )
+    results = await coordinator.execute_conditional_handoffs(handoffs, condition_func=quality_check)
 
     print(f"Completed {len(results)} conditional steps\n")
 
@@ -208,7 +181,7 @@ async def iterative_refinement_workflow():
             AgentHandoff(
                 agent_type=AgentType.WEB_RESEARCHER,
                 task="Research AI agent patterns",
-                context=context
+                context=context,
             )
         )
 
@@ -217,7 +190,7 @@ async def iterative_refinement_workflow():
             AgentHandoff(
                 agent_type=AgentType.DOCUMENT_ANALYZER,
                 task="Check research completeness",
-                context={"research": research.result}
+                context={"research": research.result},
             )
         )
 

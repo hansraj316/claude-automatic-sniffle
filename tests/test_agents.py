@@ -1,14 +1,17 @@
 """
 Tests for individual agents
 """
-import pytest
+
 import os
+
+import pytest
+
 from agents import (
-    WebResearcherAgent,
+    CitationManagerAgent,
     DocumentAnalyzerAgent,
-    SummaryGeneratorAgent,
     QAAgent,
-    CitationManagerAgent
+    SummaryGeneratorAgent,
+    WebResearcherAgent,
 )
 
 
@@ -24,11 +27,15 @@ class TestWebResearcherAgent:
         assert agent.api_key == api_key
         assert agent.system_prompt is not None
 
-    def test_research(self, api_key):
+    def test_research(self, api_key, mock_anthropic_api):
         agent = WebResearcherAgent(api_key=api_key)
         result = agent.research("test query")
         assert "agent" in result
         assert result["agent"] == "web_researcher"
+        assert result["status"] == "completed"
+        # Result text comes from the mocked Messages endpoint.
+        assert "mocked response" in result["result"]
+        assert mock_anthropic_api.calls.call_count == 1
 
     def test_validate_source(self, api_key):
         agent = WebResearcherAgent(api_key=api_key)
@@ -53,7 +60,7 @@ class TestDocumentAnalyzerAgent:
         agent = DocumentAnalyzerAgent(api_key=api_key)
         docs = [
             {"title": "Doc 1", "content": "Content 1"},
-            {"title": "Doc 2", "content": "Content 2"}
+            {"title": "Doc 2", "content": "Content 2"},
         ]
         result = agent.compare_documents(docs)
         assert "agent" in result
@@ -69,9 +76,7 @@ class TestSummaryGeneratorAgent:
     def test_generate_summary(self, api_key):
         agent = SummaryGeneratorAgent(api_key=api_key)
         result = agent.generate_summary(
-            "Long content here...",
-            summary_type="standard",
-            length="medium"
+            "Long content here...", summary_type="standard", length="medium"
         )
         assert "agent" in result
         assert result["agent"] == "summary_generator"
@@ -91,10 +96,7 @@ class TestQAAgent:
 
     def test_answer_question(self, api_key):
         agent = QAAgent(api_key=api_key)
-        result = agent.answer_question(
-            "What is AI?",
-            context="AI is artificial intelligence"
-        )
+        result = agent.answer_question("What is AI?", context="AI is artificial intelligence")
         assert "agent" in result
         assert result["agent"] == "qa_agent"
 
@@ -113,20 +115,19 @@ class TestCitationManagerAgent:
 
     def test_create_citation(self, api_key):
         agent = CitationManagerAgent(api_key=api_key)
-        source_info = {
-            "author": "Smith, J.",
-            "year": "2024",
-            "title": "Test Article"
-        }
+        source_info = {"author": "Smith, J.", "year": "2024", "title": "Test Article"}
         result = agent.create_citation(source_info, citation_style="APA")
         assert "agent" in result
         assert result["agent"] == "citation_manager"
+        # Structured fields present -> deterministic offline formatter is used.
+        assert result["source"] == "local_formatter"
+        assert result["result"]["full_citation"].startswith("Smith, J. (2024).")
 
     def test_generate_bibliography(self, api_key):
         agent = CitationManagerAgent(api_key=api_key)
         citations = [
             {"author": "Smith, J.", "year": "2024", "title": "Article 1"},
-            {"author": "Jones, A.", "year": "2023", "title": "Article 2"}
+            {"author": "Jones, A.", "year": "2023", "title": "Article 2"},
         ]
         result = agent.generate_bibliography(citations, style="APA")
         assert "agent" in result

@@ -2,12 +2,14 @@
 Database MCP Server
 Provides SQLite database and vector storage capabilities
 """
+
 import json
 import sqlite3
-from typing import Any, Dict, List
 from pathlib import Path
+from typing import Any, Dict, List
+
 from mcp.server import Server
-from mcp.types import Tool, TextContent
+from mcp.types import TextContent, Tool
 
 
 class DatabaseMCPServer:
@@ -26,7 +28,8 @@ class DatabaseMCPServer:
         cursor = conn.cursor()
 
         # Documents table
-        cursor.execute("""
+        cursor.execute(
+            """
             CREATE TABLE IF NOT EXISTS documents (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
@@ -36,10 +39,12 @@ class DatabaseMCPServer:
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 metadata TEXT
             )
-        """)
+        """
+        )
 
         # Citations table
-        cursor.execute("""
+        cursor.execute(
+            """
             CREATE TABLE IF NOT EXISTS citations (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 document_id INTEGER,
@@ -48,10 +53,12 @@ class DatabaseMCPServer:
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (document_id) REFERENCES documents(id)
             )
-        """)
+        """
+        )
 
         # Queries table for Q&A history
-        cursor.execute("""
+        cursor.execute(
+            """
             CREATE TABLE IF NOT EXISTS qa_history (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 question TEXT NOT NULL,
@@ -59,7 +66,8 @@ class DatabaseMCPServer:
                 context_docs TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
-        """)
+        """
+        )
 
         conn.commit()
         conn.close()
@@ -80,10 +88,10 @@ class DatabaseMCPServer:
                             "content": {"type": "string"},
                             "source_url": {"type": "string"},
                             "document_type": {"type": "string"},
-                            "metadata": {"type": "object"}
+                            "metadata": {"type": "object"},
                         },
-                        "required": ["title", "content"]
-                    }
+                        "required": ["title", "content"],
+                    },
                 ),
                 Tool(
                     name="search_documents",
@@ -92,21 +100,19 @@ class DatabaseMCPServer:
                         "type": "object",
                         "properties": {
                             "query": {"type": "string"},
-                            "limit": {"type": "integer", "default": 10}
+                            "limit": {"type": "integer", "default": 10},
                         },
-                        "required": ["query"]
-                    }
+                        "required": ["query"],
+                    },
                 ),
                 Tool(
                     name="get_document",
                     description="Get a document by ID",
                     inputSchema={
                         "type": "object",
-                        "properties": {
-                            "document_id": {"type": "integer"}
-                        },
-                        "required": ["document_id"]
-                    }
+                        "properties": {"document_id": {"type": "integer"}},
+                        "required": ["document_id"],
+                    },
                 ),
                 Tool(
                     name="store_citation",
@@ -116,10 +122,10 @@ class DatabaseMCPServer:
                         "properties": {
                             "document_id": {"type": "integer"},
                             "citation_text": {"type": "string"},
-                            "citation_type": {"type": "string"}
+                            "citation_type": {"type": "string"},
                         },
-                        "required": ["citation_text"]
-                    }
+                        "required": ["citation_text"],
+                    },
                 ),
                 Tool(
                     name="store_qa",
@@ -129,21 +135,19 @@ class DatabaseMCPServer:
                         "properties": {
                             "question": {"type": "string"},
                             "answer": {"type": "string"},
-                            "context_docs": {"type": "string"}
+                            "context_docs": {"type": "string"},
                         },
-                        "required": ["question", "answer"]
-                    }
+                        "required": ["question", "answer"],
+                    },
                 ),
                 Tool(
                     name="get_qa_history",
                     description="Get Q&A history",
                     inputSchema={
                         "type": "object",
-                        "properties": {
-                            "limit": {"type": "integer", "default": 20}
-                        }
-                    }
-                )
+                        "properties": {"limit": {"type": "integer", "default": 20}},
+                    },
+                ),
             ]
 
         @self.server.call_tool()
@@ -169,16 +173,19 @@ class DatabaseMCPServer:
             conn = sqlite3.connect(self.db_path)
             cursor = conn.cursor()
 
-            cursor.execute("""
+            cursor.execute(
+                """
                 INSERT INTO documents (title, content, source_url, document_type, metadata)
                 VALUES (?, ?, ?, ?, ?)
-            """, (
-                doc_data["title"],
-                doc_data["content"],
-                doc_data.get("source_url"),
-                doc_data.get("document_type"),
-                json.dumps(doc_data.get("metadata", {}))
-            ))
+            """,
+                (
+                    doc_data["title"],
+                    doc_data["content"],
+                    doc_data.get("source_url"),
+                    doc_data.get("document_type"),
+                    json.dumps(doc_data.get("metadata", {})),
+                ),
+            )
 
             doc_id = cursor.lastrowid
             conn.commit()
@@ -194,22 +201,27 @@ class DatabaseMCPServer:
             conn = sqlite3.connect(self.db_path)
             cursor = conn.cursor()
 
-            cursor.execute("""
+            cursor.execute(
+                """
                 SELECT id, title, content, source_url, document_type
                 FROM documents
                 WHERE title LIKE ? OR content LIKE ?
                 LIMIT ?
-            """, (f"%{query}%", f"%{query}%", limit))
+            """,
+                (f"%{query}%", f"%{query}%", limit),
+            )
 
             results = []
             for row in cursor.fetchall():
-                results.append({
-                    "id": row[0],
-                    "title": row[1],
-                    "content": row[2][:500],  # Truncate content
-                    "source_url": row[3],
-                    "document_type": row[4]
-                })
+                results.append(
+                    {
+                        "id": row[0],
+                        "title": row[1],
+                        "content": row[2][:500],  # Truncate content
+                        "source_url": row[3],
+                        "document_type": row[4],
+                    }
+                )
 
             conn.close()
             return [TextContent(type="text", text=json.dumps(results, indent=2))]
@@ -222,10 +234,13 @@ class DatabaseMCPServer:
             conn = sqlite3.connect(self.db_path)
             cursor = conn.cursor()
 
-            cursor.execute("""
+            cursor.execute(
+                """
                 SELECT id, title, content, source_url, document_type, metadata
                 FROM documents WHERE id = ?
-            """, (document_id,))
+            """,
+                (document_id,),
+            )
 
             row = cursor.fetchone()
             if row:
@@ -235,7 +250,7 @@ class DatabaseMCPServer:
                     "content": row[2],
                     "source_url": row[3],
                     "document_type": row[4],
-                    "metadata": json.loads(row[5]) if row[5] else {}
+                    "metadata": json.loads(row[5]) if row[5] else {},
                 }
                 conn.close()
                 return [TextContent(type="text", text=json.dumps(result, indent=2))]
@@ -251,14 +266,17 @@ class DatabaseMCPServer:
             conn = sqlite3.connect(self.db_path)
             cursor = conn.cursor()
 
-            cursor.execute("""
+            cursor.execute(
+                """
                 INSERT INTO citations (document_id, citation_text, citation_type)
                 VALUES (?, ?, ?)
-            """, (
-                citation_data.get("document_id"),
-                citation_data["citation_text"],
-                citation_data.get("citation_type")
-            ))
+            """,
+                (
+                    citation_data.get("document_id"),
+                    citation_data["citation_text"],
+                    citation_data.get("citation_type"),
+                ),
+            )
 
             citation_id = cursor.lastrowid
             conn.commit()
@@ -274,14 +292,13 @@ class DatabaseMCPServer:
             conn = sqlite3.connect(self.db_path)
             cursor = conn.cursor()
 
-            cursor.execute("""
+            cursor.execute(
+                """
                 INSERT INTO qa_history (question, answer, context_docs)
                 VALUES (?, ?, ?)
-            """, (
-                qa_data["question"],
-                qa_data["answer"],
-                qa_data.get("context_docs")
-            ))
+            """,
+                (qa_data["question"], qa_data["answer"], qa_data.get("context_docs")),
+            )
 
             qa_id = cursor.lastrowid
             conn.commit()
@@ -297,21 +314,26 @@ class DatabaseMCPServer:
             conn = sqlite3.connect(self.db_path)
             cursor = conn.cursor()
 
-            cursor.execute("""
+            cursor.execute(
+                """
                 SELECT question, answer, context_docs, created_at
                 FROM qa_history
                 ORDER BY created_at DESC
                 LIMIT ?
-            """, (limit,))
+            """,
+                (limit,),
+            )
 
             results = []
             for row in cursor.fetchall():
-                results.append({
-                    "question": row[0],
-                    "answer": row[1],
-                    "context_docs": row[2],
-                    "created_at": row[3]
-                })
+                results.append(
+                    {
+                        "question": row[0],
+                        "answer": row[1],
+                        "context_docs": row[2],
+                        "created_at": row[3],
+                    }
+                )
 
             conn.close()
             return [TextContent(type="text", text=json.dumps(results, indent=2))]
@@ -321,14 +343,13 @@ class DatabaseMCPServer:
     def run(self):
         """Run the MCP server"""
         import asyncio
+
         from mcp.server.stdio import stdio_server
 
         async def main():
             async with stdio_server() as (read_stream, write_stream):
                 await self.server.run(
-                    read_stream,
-                    write_stream,
-                    self.server.create_initialization_options()
+                    read_stream, write_stream, self.server.create_initialization_options()
                 )
 
         asyncio.run(main())

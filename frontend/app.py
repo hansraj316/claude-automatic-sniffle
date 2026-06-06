@@ -2,32 +2,28 @@
 Research Hub - Streamlit Frontend
 Multi-agent knowledge management and research assistant
 """
-import streamlit as st
+
 import asyncio
-import json
 import os
 import sys
-from datetime import datetime
-from typing import Dict, List, Any
+from typing import Dict, List
+
+import streamlit as st
 
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from agents.orchestrator import DocumentOrchestrator
 from agents.agent_coordinator import AgentCoordinator, HandoffPlan, HandoffStrategy
-from agents.orchestrator import AgentHandoff, AgentType
-
+from agents.orchestrator import AgentHandoff, AgentType, DocumentOrchestrator
 
 # Page configuration
 st.set_page_config(
-    page_title="Research Hub",
-    page_icon="🔬",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    page_title="Research Hub", page_icon="🔬", layout="wide", initial_sidebar_state="expanded"
 )
 
 # Custom CSS
-st.markdown("""
+st.markdown(
+    """
 <style>
     .main-header {
         font-size: 2.5rem;
@@ -57,22 +53,24 @@ st.markdown("""
         margin: 0.5rem 0;
     }
 </style>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
 
 
 def initialize_session_state():
     """Initialize Streamlit session state"""
-    if 'messages' not in st.session_state:
+    if "messages" not in st.session_state:
         st.session_state.messages = []
-    if 'orchestrator' not in st.session_state:
+    if "orchestrator" not in st.session_state:
         api_key = os.getenv("ANTHROPIC_API_KEY")
         st.session_state.orchestrator = DocumentOrchestrator(api_key=api_key)
-    if 'coordinator' not in st.session_state:
+    if "coordinator" not in st.session_state:
         api_key = os.getenv("ANTHROPIC_API_KEY")
         st.session_state.coordinator = AgentCoordinator(api_key=api_key)
-    if 'workflow_mode' not in st.session_state:
+    if "workflow_mode" not in st.session_state:
         st.session_state.workflow_mode = "auto"
-    if 'handoff_history' not in st.session_state:
+    if "handoff_history" not in st.session_state:
         st.session_state.handoff_history = []
 
 
@@ -85,7 +83,9 @@ def display_agent_status(handoff_history: List[Dict]):
             agent_name = handoff.get("agent", "Unknown").replace("_", " ").title()
             st.sidebar.markdown(f"{status_icon} **{agent_name}**")
             if handoff.get("task"):
-                st.sidebar.caption(handoff["task"][:50] + "..." if len(handoff["task"]) > 50 else handoff["task"])
+                st.sidebar.caption(
+                    handoff["task"][:50] + "..." if len(handoff["task"]) > 50 else handoff["task"]
+                )
 
 
 def render_sidebar():
@@ -108,7 +108,7 @@ def render_sidebar():
         "Select Mode",
         ["auto", "research", "qa", "summary", "custom"],
         index=["auto", "research", "qa", "summary", "custom"].index(st.session_state.workflow_mode),
-        help="Auto: Orchestrator decides | Others: Predefined workflows"
+        help="Auto: Orchestrator decides | Others: Predefined workflows",
     )
     st.session_state.workflow_mode = workflow_mode
 
@@ -122,9 +122,7 @@ def render_sidebar():
     # Model selection
     st.sidebar.markdown("### 🧠 Model Settings")
     model = st.sidebar.selectbox(
-        "Claude Model",
-        ["claude-sonnet-4-5-20250929", "claude-opus-4-20250514"],
-        index=0
+        "Claude Model", ["claude-sonnet-4-5-20250929", "claude-opus-4-20250514"], index=0
     )
 
     st.sidebar.markdown("---")
@@ -180,7 +178,11 @@ async def execute_workflow(user_message: str, workflow_mode: str, model: str):
 
         # Extract final summary
         summary_result = results[-1] if results else None
-        response = summary_result.result.get("result", "No summary generated") if summary_result and summary_result.success else "Workflow failed"
+        response = (
+            summary_result.result.get("result", "No summary generated")
+            if summary_result and summary_result.success
+            else "Workflow failed"
+        )
 
         return response, results
 
@@ -190,7 +192,11 @@ async def execute_workflow(user_message: str, workflow_mode: str, model: str):
         results = await coordinator.execute_plan(plan)
 
         qa_result = results[-1] if results else None
-        response = qa_result.result.get("result", "No answer generated") if qa_result and qa_result.success else "Workflow failed"
+        response = (
+            qa_result.result.get("result", "No answer generated")
+            if qa_result and qa_result.success
+            else "Workflow failed"
+        )
 
         return response, results
 
@@ -202,15 +208,23 @@ async def execute_workflow(user_message: str, workflow_mode: str, model: str):
                 AgentHandoff(
                     agent_type=AgentType.SUMMARY_GENERATOR,
                     task=f"Summarize: {user_message}",
-                    context={"content": user_message, "summary_type": "standard", "length": "medium"},
-                    priority=1
+                    context={
+                        "content": user_message,
+                        "summary_type": "standard",
+                        "length": "medium",
+                    },
+                    priority=1,
                 )
-            ]
+            ],
         )
         results = await coordinator.execute_plan(plan)
 
         summary_result = results[0] if results else None
-        response = summary_result.result.get("result", "No summary generated") if summary_result and summary_result.success else "Workflow failed"
+        response = (
+            summary_result.result.get("result", "No summary generated")
+            if summary_result and summary_result.success
+            else "Workflow failed"
+        )
 
         return response, results
 
@@ -226,7 +240,10 @@ def main():
 
     # Render header
     st.markdown('<div class="main-header">🔬 Research Hub</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Multi-Agent Knowledge Management & Research Assistant</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="sub-header">Multi-Agent Knowledge Management & Research Assistant</div>',
+        unsafe_allow_html=True,
+    )
 
     # Render sidebar
     workflow_mode, model = render_sidebar()
@@ -243,7 +260,9 @@ def main():
             if "agents_used" in message and message["agents_used"]:
                 with st.expander("Agent Workflow", expanded=False):
                     for agent_info in message["agents_used"]:
-                        st.markdown(f"**{agent_info.get('agent', 'Unknown')}**: {agent_info.get('status', 'unknown')}")
+                        st.markdown(
+                            f"**{agent_info.get('agent', 'Unknown')}**: {agent_info.get('status', 'unknown')}"
+                        )
 
     # Chat input
     if prompt := st.chat_input("Ask me anything about research, documents, or get summaries..."):
@@ -270,27 +289,31 @@ def main():
                     with st.expander("Agent Workflow", expanded=False):
                         for result in results:
                             status = "✅" if result.success else "❌"
-                            st.markdown(f"{status} **{result.agent_type.value.replace('_', ' ').title()}**")
+                            st.markdown(
+                                f"{status} **{result.agent_type.value.replace('_', ' ').title()}**"
+                            )
                             if result.error:
                                 st.error(result.error)
 
         # Add assistant message
-        agents_used = [
-            {"agent": r.agent_type.value, "status": "success" if r.success else "failed"}
-            for r in results
-        ] if results else []
+        agents_used = (
+            [
+                {"agent": r.agent_type.value, "status": "success" if r.success else "failed"}
+                for r in results
+            ]
+            if results
+            else []
+        )
 
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": response,
-            "agents_used": agents_used
-        })
+        st.session_state.messages.append(
+            {"role": "assistant", "content": response, "agents_used": agents_used}
+        )
 
     # Footer
     st.markdown("---")
     st.markdown(
         '<div style="text-align: center; color: #666;">Powered by Claude Sonnet 4.5 & Multi-Agent Framework</div>',
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
 
 
