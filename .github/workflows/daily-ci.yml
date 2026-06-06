@@ -43,7 +43,8 @@ jobs:
         run: mypy agents mcp_servers || true
 
       - name: Run tests
-        # The suite is fully mocked (respx), so no API key is required.
+        # The suite is fully mocked (respx). A dummy key is still required so the
+        # Anthropic client can be constructed (newer SDKs reject an empty key).
         env:
-          ANTHROPIC_API_KEY: ""
+          ANTHROPIC_API_KEY: sk-ant-dummy-key-for-offline-tests
         run: pytest -q
